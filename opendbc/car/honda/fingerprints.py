@@ -117,6 +117,7 @@ FW_VERSIONS = {
       b'36802-TVA-A160\x00\x00',
       b'36802-TVA-A170\x00\x00',
       b'36802-TVA-A180\x00\x00',
+      b'36802-TVA-A190\x00\x00',
       b'36802-TVA-A330\x00\x00',
       b'36802-TVC-A330\x00\x00',
       b'36802-TVE-H070\x00\x00',
@@ -1120,6 +1121,7 @@ FW_VERSIONS = {
       b'38897-T50-E310\x00\x00',
       b'38897-T50-EA10\x00\x00',
       b'38897-T60-A110\x00\x00',
+      b'38897-T61-A020\x00\x00',
       b'38897-T61-A320\x00\x00',
       b'38897-T61-Z110\x00\x00',
       b'38897-T64-A220\x00\x00',
@@ -1137,6 +1139,7 @@ FW_VERSIONS = {
       b'77959-T56-A920\x00\x00',
       b'77959-T60-A920\x00\x00',
       b'77959-T61-A920\x00\x00',
+      b'77959-T61-A930\x00\x00',
       b'77959-T64-A930\x00\x00',
       b'77959-T65-A920\x00\x00',
     ],
@@ -1200,14 +1203,17 @@ FW_VERSIONS = {
   CAR.HONDA_PILOT_4G_MMR: {
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'8S102-T90-A120\x00\x00',
+      b'8S102-T90-A130\x00\x00',
     ],
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'8S302-T90-A120\x00\x00',
+      b'8S302-T90-A130\x00\x00',
     ],
   },
   CAR.HONDA_ACCORD_11G: {
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'8S302-30A-A040\x00\x00',
+      b'8S302-30A-A050\x00\x00',
     ],
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'8S102-30A-A050\x00\x00',
