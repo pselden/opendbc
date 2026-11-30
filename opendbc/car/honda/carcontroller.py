@@ -333,7 +333,6 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     self.odyssey_coast_response = odyssey.OdysseyCoastResponse()
     self.odyssey_gas_coast_release = odyssey.OdysseyGasCoastRelease()
     self.odyssey_pitch = FirstOrderFilter(0.0, odyssey.ODYSSEY_GRADE_FILTER_TAU, DT_CTRL)
-    self.odyssey_load_factor = self._read_odyssey_load_factor()
 
     self.lkas_button_send_remaining = 0
     self.last_lkas_button_frame = 0
@@ -510,15 +509,6 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
       "60": 1.0 if (Params().get("HondaLatAccelFactor60Params") is None) else Params().get("HondaLatAccelFactor60Params")
     }
 
-  def _read_odyssey_load_factor(self):
-    if self.CP.carFingerprint != CAR.HONDA_ODYSSEY_5G_MMR:
-      return 1.0
-    try:
-      return odyssey.odyssey_load_factor(Params().get(odyssey.ODYSSEY_LOAD_PRESET_PARAM))
-    except Exception:
-      # an unreadable or unregistered param must never stop the controller; fall back to the tuned empty van
-      return 1.0
-
   def update(self, CC, CC_SP, CS, now_nanos):
     MadsCarController.update(self, self.CP, CC, CC_SP)
     gas_pedal_force = 0.0
@@ -536,8 +526,6 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     pcm_cancel_cmd = CC.cruiseControl.cancel
     odyssey_pitch_valid = (self.CP.carFingerprint == CAR.HONDA_ODYSSEY_5G_MMR and
                            len(CC.orientationNED) == 3 and math.isfinite(CC.orientationNED[1]))
-    if self.frame % odyssey.ODYSSEY_LOAD_REFRESH_FRAMES == 0:
-      self.odyssey_load_factor = self._read_odyssey_load_factor()
     if odyssey_pitch_valid:
       self.odyssey_pitch.update(CC.orientationNED[1])
     elif self.CP.carFingerprint == CAR.HONDA_ODYSSEY_5G_MMR:
@@ -1255,8 +1243,7 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
             previous_accel = self.accel
             self.accel = float(np.clip(accel, self.params.BOSCH_ACCEL_MIN, self.params.BOSCH_ACCEL_MAX))
             previous_gas_command = self.gas
-            self.gas = float(np.interp(odyssey.odyssey_load_gas_accel(accel, self.odyssey_load_factor),
-                                       self.params.BOSCH_GAS_LOOKUP_BP, self.params.BOSCH_GAS_LOOKUP_V))
+            self.gas = float(np.interp(accel, self.params.BOSCH_GAS_LOOKUP_BP, self.params.BOSCH_GAS_LOOKUP_V))
           stopping = (actuators.longControlState == LongCtrlState.stopping and
                       (self.CP.carFingerprint == CAR.HONDA_ODYSSEY_5G_MMR or self.accel <= 0.0))
           gas_domain = None
@@ -1327,7 +1314,7 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
               gas_accel = odyssey.odyssey_grade_gas_accel(accel, self.odyssey_pitch.x)
               bridge_weight = odyssey.odyssey_grade_weight(self.odyssey_pitch.x)
             if actuators.longControlState == LongCtrlState.pid and not CS.out.gasPressed:
-              self.gas, cap_weight = odyssey.odyssey_gas_feedforward(accel, gas_accel, CS.out.vEgo, self.params, self.odyssey_load_factor)
+              self.gas, cap_weight = odyssey.odyssey_gas_feedforward(accel, gas_accel, CS.out.vEgo, self.params)
             passive_response_eligible = odyssey.ODYSSEY_LOW_SPEED_DOMAIN_VEGO <= CS.out.vEgo <= 35.0 and passive_accel is not None
             coast_start = self.odyssey_coast_response.coast_start
             settled_coast = (not self.odyssey_brake_selected and coast_start is not None and

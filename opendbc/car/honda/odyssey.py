@@ -33,12 +33,8 @@ ODYSSEY_COAST_RELEASE_ERROR = 0.20
 # Keep mild negative road-speed requests out of friction braking. Brake selection remains based on
 # the raw request; gas continuity and response-qualified coast release never add friction braking.
 ODYSSEY_ROAD_BRAKE_ENTRY = -0.30
-# Load presets (param OdysseyLoadPreset: 0 empty, 1 family, 2 family + luggage) scale the gas map input by
-# the mass ratio to the empty van the controller was tuned on (~4500 lb + driver). Uncalibrated until a
-# loaded drive; the panda's gas limit still bounds every preset.
-ODYSSEY_LOAD_PRESET_PARAM = "OdysseyLoadPreset"
-ODYSSEY_LOAD_FACTORS = (1.0, 1.15, 1.25)
-ODYSSEY_LOAD_REFRESH_FRAMES = 200  # re-read the preset every 2 s so a change applies mid-drive
+
+
 def odyssey_command_domains(accel, speed, previous_brake=False, previous_gas=False, bridge_active=False,
                             gas_accel=None, release_brake=False, release_gas=False, passive_accel=None):
   """Keep low-speed stop authority and separate road-speed coast from friction braking."""
@@ -67,20 +63,6 @@ def odyssey_gas_command(accel, mapped_gas, gas_selected, previous_gas, bridge_ac
   bridge_active = gas_selected and accel < 0.0 and (bridge_active or not previous_gas)
   gas = ODYSSEY_GAS_BRIDGE_COMMAND + grade_weight * (mapped_gas - ODYSSEY_GAS_BRIDGE_COMMAND) if bridge_active else mapped_gas
   return (gas if gas_selected else 0.0), bridge_active
-
-
-def odyssey_load_factor(preset):
-  """Map a stored load preset to its gas scale; anything unrecognized is the empty van."""
-  try:
-    index = int(preset)
-  except (TypeError, ValueError):
-    return 1.0
-  return ODYSSEY_LOAD_FACTORS[index] if 0 <= index < len(ODYSSEY_LOAD_FACTORS) else 1.0
-
-
-def odyssey_load_gas_accel(gas_accel, load_factor):
-  """Scale the positive (force-producing) gas map input by vehicle mass; negative input stays unmapped."""
-  return gas_accel * load_factor if gas_accel > 0.0 else gas_accel
 
 
 def odyssey_grade_weight(pitch):
@@ -134,10 +116,10 @@ def odyssey_low_speed_gas_command(gas, accel, speed):
   return max(0.0, gas - ODYSSEY_LOW_SPEED_GAS_TRIM_COUNTS * speed_weight * request_weight)
 
 
-def odyssey_gas_feedforward(accel, gas_accel, speed, params, load_factor=1.0):
+def odyssey_gas_feedforward(accel, gas_accel, speed, params):
   """Apply gas calibration and its uphill ceiling together, before response feedback."""
   def calibrated(map_accel, request):
-    gas = float(np.interp(odyssey_load_gas_accel(map_accel, load_factor), params.BOSCH_GAS_LOOKUP_BP, params.BOSCH_GAS_LOOKUP_V))
+    gas = float(np.interp(map_accel, params.BOSCH_GAS_LOOKUP_BP, params.BOSCH_GAS_LOOKUP_V))
     return odyssey_low_speed_gas_command(gas, request, speed)
 
   gas = calibrated(gas_accel, accel)
