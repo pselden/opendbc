@@ -332,8 +332,13 @@ static bool honda_tx_hook(const CANPacket_t *msg) {
     gas = to_signed(gas, 16);
 
     bool violation = false;
+    const LongitudinalLimits gas_limits = {
+      .min_gas = safety_setup.honda_bosch_odyssey_long ? -60 : HONDA_BOSCH_LONG_LIMITS.min_gas,
+      .max_gas = HONDA_BOSCH_LONG_LIMITS.max_gas,
+      .inactive_gas = HONDA_BOSCH_LONG_LIMITS.inactive_gas,
+    };
     violation |= longitudinal_accel_checks(accel, HONDA_BOSCH_LONG_LIMITS);
-    violation |= longitudinal_gas_checks(gas, HONDA_BOSCH_LONG_LIMITS);
+    violation |= longitudinal_gas_checks(gas, gas_limits);
 
     // AEB: block all actuation
     violation |= GET_BIT(msg, 33U);  // AEB_STATUS
@@ -465,6 +470,7 @@ static safety_config honda_nidec_init(uint16_t param) {
   safety_setup.honda_hw = HONDA_NIDEC;
   safety_setup.honda_alt_brake_msg = false;
   safety_setup.honda_bosch_long = false;
+  safety_setup.honda_bosch_odyssey_long = false;
   safety_setup.honda_bosch_radarless = false;
   safety_setup.honda_bosch_canfd = false;
   safety.honda_brake = 0;
@@ -679,6 +685,8 @@ static safety_config honda_bosch_init(uint16_t param) {
 #ifdef ALLOW_DEBUG
   const uint16_t HONDA_PARAM_BOSCH_LONG = 2;
   safety_setup.honda_bosch_long = GET_FLAG(param, HONDA_PARAM_BOSCH_LONG);
+  const uint16_t HONDA_PARAM_ODYSSEY_LONG = 512;
+  safety_setup.honda_bosch_odyssey_long = safety_setup.honda_bosch_long && GET_FLAG(param, HONDA_PARAM_ODYSSEY_LONG);
 #endif
   safety.honda_nidec_brake_tx_prev = 0;
   safety.honda_nidec_brake_release_grace = false;

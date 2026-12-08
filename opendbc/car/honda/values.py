@@ -44,6 +44,10 @@ class CarControllerParams:
   PT_STEER_BYPASS_MAX_VEGO = 21.0  # m/s
 
   def __init__(self, CP):
+    if CP.carFingerprint == CAR.HONDA_ODYSSEY_5G_MMR:
+      self.STEER_DELTA_UP = self.STEER_DELTA_DOWN = 3 * 2560 / 4096
+      self.BOSCH_GAS_LOOKUP_BP = [-0.2, 2.0]
+      self.BOSCH_GAS_LOOKUP_V = [0, 2000]
     if CP.carFingerprint in (CAR.ACURA_TLX_1G, CAR.HONDA_ACCORD_9G):
       self.STEER_MAX = 239
     elif CP.carFingerprint == CAR.ACURA_MDX_3G:
@@ -88,6 +92,7 @@ class HondaSafetyFlags(IntFlag):
   NO_ENGINE_DATA_MSG = 128
   # Bosch stock ACC: STEERING_CONTROL is also sent directly on the powertrain bus (see radar_steer_bypass.py)
   BOSCH_PT_STEER_BYPASS = 256
+  ODYSSEY_LONG = 512
 
 
 class HondaFlags(IntFlag):
@@ -350,7 +355,7 @@ class CAR(Platforms):
     [HondaCarDocs("Honda Odyssey 2021-26", "All", min_steer_speed=70. * CV.KPH_TO_MS)],
     CarSpecs(wheelbase=3.00, steerRatio=19.4, centerToFrontRatio=0.41),
     {Bus.pt: 'acura_rdx_2020_can_generated'},
-    flags=HondaFlags.BOSCH_ALT_RADAR | HondaFlags.BOSCH_PT_STEER_BYPASS,
+    flags=HondaFlags.BOSCH_ALT_BRAKE | HondaFlags.BOSCH_ALT_RADAR | HondaFlags.BOSCH_PT_STEER_BYPASS,
   )
   ACURA_TLX_2G = HondaBoschPlatformConfig(
     [HondaCarDocs("Acura TLX 2021-23", "All")],
